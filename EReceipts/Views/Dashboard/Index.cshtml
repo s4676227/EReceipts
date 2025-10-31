@@ -1,0 +1,123 @@
+﻿<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+@model IEnumerable<EReceipts.Models.Receipt>
+
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<h2>📊 Analytics Dashboard</h2>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card p-3 mb-4 shadow-sm">
+            <h4>Total Receipts: @ViewBag.TotalReceipts</h4>
+            <h4>Total Spent: $@ViewBag.TotalAmount</h4>
+        </div>
+    </div>
+</div>
+
+<h4>🧾 Latest Receipts</h4>
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Merchant</th>
+            <th>Date</th>
+            <th>Amount</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var r in ViewBag.LatestReceipts)
+        {
+            <tr>
+                <td>@r.Merchant</td>
+                <td>@r.Date.ToShortDateString()</td>
+                <td>$@r.TotalAmount</td>
+            </tr>
+        }
+    </tbody>
+</table>
+<hr />
+<h3>📊 Spending Summary - Visuals</h3>
+
+<!-- Top Merchants Bar Chart -->
+<canvas id="merchantChart" width="400" height="200"></canvas>
+
+<!-- Spending Over Time Line Chart -->
+<canvas id="spendingChart" width="400" height="200" style="margin-top: 40px;"></canvas>
+
+
+<h4>🏆 Top Merchants by Spending</h4>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Merchant</th>
+            <th># Receipts</th>
+            <th>Total Spent</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var m in ViewBag.TopMerchants)
+        {
+            <tr>
+                <td>@m.Merchant</td>
+                <td>@m.Count</td>
+                <td>$@m.TotalSpent</td>
+            </tr>
+        }
+        @section Scripts {
+            <script>
+                const merchantLabels = @Html.Raw(ViewBag.MerchantChartLabels);
+                const merchantData = @Html.Raw(ViewBag.MerchantChartData);
+
+                const spendingLabels = @Html.Raw(ViewBag.SpendingChartLabels);
+                const spendingData = @Html.Raw(ViewBag.SpendingChartData);
+
+                // Top Merchants Chart
+                new Chart(document.getElementById('merchantChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: merchantLabels,
+                        datasets: [{
+                            label: 'Total Spent ($)',
+                            data: merchantData,
+                            backgroundColor: 'rgba(54, 162, 235, 0.6)'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { display: false },
+                            title: { display: true, text: 'Top Merchants by Spending' }
+                        }
+                    }
+                });
+
+                // Spending Over Time Chart
+                new Chart(document.getElementById('spendingChart'), {
+                    type: 'line',
+                    data: {
+                        labels: spendingLabels,
+                        datasets: [{
+                            label: 'Daily Spending ($)',
+                            data: spendingData,
+                            borderColor: 'rgba(255, 99, 132, 1)',
+                            backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                            tension: 0.3,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            title: { display: true, text: 'Spending Trend Over Time' }
+                        }
+                    }
+                });
+            </script>
+        }
+
+    </tbody>
+</table>
+
+

@@ -1,0 +1,164 @@
+﻿@model List<DashboardComparisonViewModel>
+
+<h2 class="text-center mb-4">Expense Comparison by Category</h2>
+<div class="text-center mb-4">
+    <h4>📊 Monthly Summary</h4>
+    <p><strong>Total This Month:</strong> $@ViewBag.Summary.CurrentMonthTotal</p>
+    <p><strong>Total Last Month:</strong> $@ViewBag.Summary.PreviousMonthTotal</p>
+    <p><strong>Net Change:</strong> $@(ViewBag.Summary.Difference)</p>
+    <p>
+        <strong>Trend:</strong>
+        @if (ViewBag.Summary.Difference > 0)
+        {
+            <span style="color:red;">↑ Increased</span>
+        }
+        else if (ViewBag.Summary.Difference < 0)
+        {
+            <span style="color:green;">↓ Decreased</span>
+        }
+        else
+        {
+            <span>No Change</span>
+        }
+    </p>
+    <p>
+        <strong>% Change:</strong>
+        @{
+            var previous = ViewBag.Summary.PreviousMonthTotal;
+            if (previous == 0)
+            {
+                <text>N/A</text>
+            }
+            else
+            {
+                var percentChange = Math.Round((ViewBag.Summary.Difference / previous) * 100, 2);
+                <text>@percentChange%</text>
+            }
+        }
+    </p>
+</div>
+<div class="text-center mb-4">
+    <h4>📊 Expense Distribution (Pie Chart)</h4>
+
+    
+    <div style="max-width: 500px; margin: 0 auto;">
+        <canvas id="categoryPieChart"></canvas>
+    </div>
+</div>
+
+
+
+
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Category</th>
+            <th>Current Month</th>
+            <th>Previous Month</th>
+            <th>Difference</th>
+            <th>Trend</th>
+            <th>% Change</th>
+
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Category</td>
+                <td>$@item.CurrentMonthTotal</td>
+                <td>$@item.PreviousMonthTotal</td>
+                <td>@item.Difference</td>
+                <td>
+                    @if (item.Difference > 0)
+                    {
+                        <span style="color:red;">↑ @item.ChangeLabel</span>
+                    }
+                    else if (item.Difference < 0)
+                    {
+                        <span style="color:green;">↓ @item.ChangeLabel</span>
+                    }
+                    else
+                    {
+                        <span>No Change</span>
+                    }
+                </td>
+                <td>
+                    @if (item.PercentageChangeLabel != "N/A")
+                    {
+                        if (item.Difference > 0)
+                        {
+                            <span style="color:red">@item.PercentageChangeLabel</span>
+                        }
+                        else if (item.Difference < 0)
+                        {
+                            <span style="color:green">@item.PercentageChangeLabel</span>
+                        }
+                        else
+                        {
+                            <span>@item.PercentageChangeLabel</span>
+                        }
+                    }
+                    else
+                    {
+                        <span>N/A</span>
+                    }
+                </td>
+
+            </tr>
+        }
+    </tbody>
+</table>
+
+
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+
+    <script>
+        Chart.register(ChartDataLabels);
+
+        // Pie Chart Setup
+        const pieLabels = @Html.Raw(Json.Serialize(ViewBag.ChartLabels));
+        const pieData = @Html.Raw(Json.Serialize(ViewBag.ChartData));
+        const total = pieData.reduce((a, b) => a + b, 0);
+
+        const pieCtx = document.getElementById('categoryPieChart').getContext('2d');
+        new Chart(pieCtx, {
+            type: 'pie',
+            data: {
+                labels: pieLabels,
+                datasets: [{
+                    label: 'Current Month Expense',
+                    data: pieData,
+                    backgroundColor: [
+                        '#FF6384', '#36A2EB', '#FFCE56', '#8E44AD', '#2ECC71', '#F39C12', '#1ABC9C'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'bottom' },
+                    datalabels: {
+                        color: '#000',
+                        formatter: (value, context) => {
+                            const percentage = ((value / total) * 100).toFixed(1);
+                            const label = context.chart.data.labels[context.dataIndex];
+                            return `${label}\n${percentage}%`;
+                        },
+                        font: { weight: 'bold' }
+                    }
+                }
+            }
+        });
+
+       
+    </script>
+}
+
+
+
